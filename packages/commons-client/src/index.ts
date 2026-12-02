@@ -1,5 +1,4 @@
 export * from './commonsApi';
-export * from './curatedSamples';
 
 export type OpenLicenseCode = 'CC0' | 'CC-BY-4.0' | 'CC-BY-SA-4.0' | 'PD';
 

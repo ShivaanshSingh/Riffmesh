@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    CURATED_OPEN_SAMPLES,
     searchCommonsAudio,
     type RiffmeshSample
   } from '@riffmesh/commons-client';
@@ -53,7 +52,7 @@
         commonsSamples = [];
       }
       continueToken = null;
-      statusNote = 'Wikimedia Commons unreachable offline — showing curated open-licensed community samples.';
+      statusNote = 'Wikimedia Commons unreachable — showing Riffmesh community uploads only.';
     } finally {
       loading = false;
       loadingMore = false;
@@ -80,7 +79,7 @@
   }
 
   const combinedSamples = $derived.by(() => {
-    const merged = [...communitySamples, ...CURATED_OPEN_SAMPLES, ...commonsSamples];
+    const merged = [...communitySamples, ...commonsSamples];
     const q = filters.query.trim().toLowerCase();
 
     return merged.filter((s) => {

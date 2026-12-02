@@ -25,10 +25,10 @@
     type TrackChannel
   } from '@riffmesh/audio-engine';
   import {
-    CURATED_OPEN_SAMPLES,
     searchCommonsAudio,
     type RiffmeshSample
   } from '@riffmesh/commons-client';
+  import { fetchCommunitySamples } from '$lib/firebase/samplesRepo';
   import {
     autosaveProjectLocally,
     loadLocalProject,
@@ -69,7 +69,8 @@
 
   let usedSamples = $state<RiffmeshSample[]>([]);
   let libraryQuery = $state('');
-  let libraryItems = $state<RiffmeshSample[]>([...CURATED_OPEN_SAMPLES]);
+  let libraryItems = $state<RiffmeshSample[]>([]);
+  let libraryLoading = $state(true);
   let showLibrary = $state(true);
   let mobilePane = $state<'timeline' | 'library' | 'inspector'>('timeline');
 
@@ -340,6 +341,9 @@
           syncSampleBufferPeaks(s.id, buf);
         });
       }
+
+      // Load live Wikimedia Commons + community samples into the studio sidebar
+      void searchLibrary();
     })();
 
     const autosaveTimer = window.setInterval(async () => {
@@ -367,14 +371,28 @@
   });
 
   async function searchLibrary() {
+    libraryLoading = true;
+    const q = libraryQuery.trim().toLowerCase();
     try {
-      const res = await searchCommonsAudio({ query: libraryQuery, limit: 15 });
-      libraryItems = [...CURATED_OPEN_SAMPLES, ...res.samples];
+      const [community, commons] = await Promise.all([
+        fetchCommunitySamples().catch(() => [] as RiffmeshSample[]),
+        searchCommonsAudio({ query: libraryQuery, limit: 20 })
+      ]);
+      const matchingCommunity = community.filter((s) => {
+        if (!q) return true;
+        const hay = `${s.title} ${s.description ?? ''} ${s.tags.join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      });
+      libraryItems = [...matchingCommunity, ...commons.samples];
     } catch {
-      const q = libraryQuery.trim().toLowerCase();
-      libraryItems = CURATED_OPEN_SAMPLES.filter((s) =>
-        !q ? true : s.title.toLowerCase().includes(q)
-      );
+      const community = await fetchCommunitySamples().catch(() => [] as RiffmeshSample[]);
+      libraryItems = community.filter((s) => {
+        if (!q) return true;
+        const hay = `${s.title} ${s.description ?? ''} ${s.tags.join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      });
+    } finally {
+      libraryLoading = false;
     }
   }
 
@@ -882,7 +900,7 @@
   {#if shareUrl}
     <div class="flex items-center justify-between border-b border-[var(--border)] bg-[var(--accent-soft)] px-4 py-2 text-xs text-[var(--text)]">
       <span>
-        Share link ready: <a href={resolve(`/p/${projectId}`)} class="font-mono-spec underline">{shareUrl}</a>
+        Share link ready: <a href={resolve('/p/[id]', { id: projectId })} class="font-mono-spec underline">{shareUrl}</a>
       </span>
       <button type="button" onclick={() => (shareUrl = null)} class="cursor-pointer">
         <X class="h-3.5 w-3.5" />
@@ -921,31 +939,41 @@
         </form>
 
         <div class="mt-3 flex-1 space-y-2 overflow-y-auto pr-0.5">
-          {#each libraryItems as item (item.id)}
-            <div
-              draggable="true"
-              ondragstart={(e) => {
-                e.dataTransfer?.setData('application/x-riffmesh-sample', JSON.stringify(item));
-              }}
-              role="listitem"
-              class="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-xs hover:border-[var(--border-strong)] cursor-grab"
-            >
-              <div class="min-w-0">
-                <p class="truncate font-medium text-[var(--text)]">{item.title}</p>
-                <p class="truncate font-mono-spec text-[10px] text-[var(--text-muted)]">
-                  {item.license} · {item.durationSec}s
-                </p>
-              </div>
-              <button
-                type="button"
-                onclick={() => registerSampleAndAddClip(item, selectedTrackId, playheadSec)}
-                aria-label={`Add ${item.title} to track`}
-                class="rounded-lg border border-[var(--border)] p-1 text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer"
+          {#if libraryLoading}
+            <p class="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-[11px] text-[var(--text-muted)]">
+              Loading Wikimedia Commons &amp; community samples…
+            </p>
+          {:else if libraryItems.length === 0}
+            <p class="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              No samples found. Try another search or import audio files directly from your device.
+            </p>
+          {:else}
+            {#each libraryItems as item (item.id)}
+              <div
+                draggable="true"
+                ondragstart={(e) => {
+                  e.dataTransfer?.setData('application/x-riffmesh-sample', JSON.stringify(item));
+                }}
+                role="listitem"
+                class="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-xs hover:border-[var(--border-strong)] cursor-grab"
               >
-                <Plus class="h-3.5 w-3.5" />
-              </button>
-            </div>
-          {/each}
+                <div class="min-w-0">
+                  <p class="truncate font-medium text-[var(--text)]">{item.title}</p>
+                  <p class="truncate font-mono-spec text-[10px] text-[var(--text-muted)]">
+                    {item.license} · {item.durationSec}s
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onclick={() => registerSampleAndAddClip(item, selectedTrackId, playheadSec)}
+                  aria-label={`Add ${item.title} to track`}
+                  class="rounded-lg border border-[var(--border)] p-1 text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer"
+                >
+                  <Plus class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            {/each}
+          {/if}
         </div>
       </aside>
 

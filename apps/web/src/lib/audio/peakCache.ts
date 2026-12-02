@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { generateSeedPeaks } from '@riffmesh/audio-engine';
 import type { PeakWorkerResponse } from './peakWorker';
 

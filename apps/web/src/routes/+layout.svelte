@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2.5">
         {#if authStore.isSignedIn && authStore.profile}
           <a
-            href={resolve(`/profile/${authStore.profile.handle}`)}
+            href={resolve('/profile/[handle]', { handle: authStore.profile.handle })}
             class="hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] sm:inline-flex"
           >
             <User class="h-3.5 w-3.5 text-[var(--accent)]" />

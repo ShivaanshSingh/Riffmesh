@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import type { RiffmeshSample } from '@riffmesh/commons-client';
 
 export function formatAudioTime(seconds: number): string {
