@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isModerator() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'moderator';
+    }
+
+    function validOpenLicense(lic) {
+      return lic in ['CC0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'PD'];
+    }
+
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid) &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'user');
+      allow update: if isOwner(uid) &&
+        request.resource.data.role == resource.data.role;
+    }
+
+    match /samples/{sampleId} {
+      allow read: if resource.data.status == 'ready' ||
+        isOwner(resource.data.ownerUid) ||
+        isModerator();
+      allow create: if isSignedIn() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        validOpenLicense(request.resource.data.license) &&
+        request.resource.data.status == 'processing' &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() >= 2 &&
+        request.resource.data.title.size() <= 120 &&
+        request.resource.data.tags is list &&
+        request.resource.data.tags.size() <= 12;
+      allow update: if (isOwner(resource.data.ownerUid) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        validOpenLicense(request.resource.data.license)) || isModerator();
+      allow delete: if isOwner(resource.data.ownerUid) || isModerator();
+    }
+
+    match /projects/{projectId} {
+      allow read: if resource.data.visibility in ['public', 'unlisted'] ||
+        isOwner(resource.data.ownerUid);
+      allow create: if isSignedIn() &&
+        request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.ownerUid);
+    }
+
+    match /collections/{collectionId} {
+      allow read: if resource.data.isPublic == true ||
+        isOwner(resource.data.ownerUid);
+      allow create: if isSignedIn() &&
+        request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.ownerUid);
+    }
+
+    match /reports/{reportId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.reporterUid == request.auth.uid &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.details is string &&
+        request.resource.data.details.size() <= 500;
+      allow read, update, delete: if isModerator();
+    }
+
+    match /commonsCache/{cacheKey} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+.svelte-kit/
+apps/web/build/
+packages/*/dist/
+functions/lib/
+.env
+.env.*
+!.env.example
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+playwright-report/
+test-results/
+.DS_Store

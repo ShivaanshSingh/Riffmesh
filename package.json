@@ -1,0 +1,34 @@
+{
+  "name": "riffmesh",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Riffmesh — Open sounds, woven together. Browser-based audio library and lightweight DAW for the Wikimedia ecosystem.",
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "functions"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@riffmesh/web run dev",
+    "build": "npm --workspace=@riffmesh/commons-client run build && npm --workspace=@riffmesh/audio-engine run build && npm --workspace=@riffmesh/web run build",
+    "check": "npm --workspace=@riffmesh/web run check",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "emulators": "firebase emulators:start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "@playwright/test": "^1.51.0",
+    "eslint": "^9.21.0",
+    "eslint-plugin-svelte": "^3.2.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "prettier-plugin-svelte": "^3.3.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.8"
+  }
+}

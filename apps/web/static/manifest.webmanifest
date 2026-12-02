@@ -1,0 +1,17 @@
+{
+  "name": "Riffmesh",
+  "short_name": "Riffmesh",
+  "description": "Open sounds, woven together. Browser-based open audio library and lightweight DAW for the Wikimedia ecosystem.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7fbfc",
+  "theme_color": "#0891b2",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
